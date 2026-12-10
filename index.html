@@ -47,9 +47,10 @@ h1,h2,h3{margin:0;line-height:1.1}
 .trow input:focus{outline:none;border-color:var(--acc)}
 .del{flex:none;width:44px;height:44px;border-radius:12px;background:var(--soft);font-size:24px;color:var(--mute)}
 .add{width:100%;min-height:50px;border-radius:16px;border:2px dashed var(--line);color:var(--acc);font-weight:800;margin-bottom:22px}
-.set{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
-.set label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:800;color:var(--mute)}
-.set select{min-height:50px;border-radius:14px;border:2px solid var(--line);background:#fff;padding:0 10px;font-size:17px;font-weight:700;color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--soft);margin-bottom:20px}
+.seg button{min-height:46px;border-radius:12px;font-size:19px;font-weight:800;color:var(--mute);transition:background .15s,color .15s}
+.seg button[aria-checked=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg button[data-v="0"]{font-size:26px;line-height:1}
 .legend{display:grid;gap:8px;margin-bottom:24px}
 .legend div,.legend label{display:flex;align-items:center;gap:12px;font-weight:800;min-height:52px;cursor:pointer}
 .legend div{cursor:default}
@@ -70,10 +71,10 @@ h1,h2,h3{margin:0;line-height:1.1}
   <p class="sec">Команды</p>
   <div id="teams"></div>
   <button class="add" id="add">+ Добавить команду</button>
-  <div class="set">
-    <label>Играем до<select id="target"><option value="20">20 очков</option><option value="30">30 очков</option><option value="50">50 очков</option><option value="0">без лимита</option></select></label>
-    <label>Время раунда<select id="dur"><option value="30">30 секунд</option><option value="60">60 секунд</option><option value="90">90 секунд</option></select></label>
-  </div>
+  <p class="sec">Играем до, очков</p>
+  <div class="seg" id="target" role="radiogroup" aria-label="Играем до"><button data-v="50">50</button><button data-v="100">100</button><button data-v="0" aria-label="Без лимита">∞</button></div>
+  <p class="sec">Время раунда, секунд</p>
+  <div class="seg" id="dur" role="radiogroup" aria-label="Время раунда"><button data-v="30">30</button><button data-v="60">60</button><button data-v="90">90</button></div>
   <p class="sec">Способы объяснения</p>
   <div class="legend">
     <div><i class="mi m-say" data-i="say"></i><span class="lt">Словами<small>Всегда включено, без однокоренных</small></span><span class="on-ok" aria-label="Всегда включено"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
@@ -239,8 +240,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ICONS[e.dataset.i]);
 
 /* ---------- state ---------- */
-let G={teams:[{name:'Команда 1',av:'🦊',score:0},{name:'Команда 2',av:'🐼',score:0}],cur:0,target:30,dur:60,round:0,used:[],modes:{show:true,draw:true}};
+let G={teams:[{name:'Команда 1',av:'🦊',score:0},{name:'Команда 2',av:'🐼',score:0}],cur:0,target:50,dur:60,round:0,used:[],modes:{show:true,draw:true}};
 try{const s=JSON.parse(localStorage.getItem('elias2')||'null');if(s&&s.teams&&s.teams.length)G=Object.assign(G,s)}catch(e){}
+if(![50,100,0].includes(G.target))G.target=50;
+if(![30,60,90].includes(G.dur))G.dur=60;
 const save=()=>{try{localStorage.setItem('elias2',JSON.stringify(G))}catch(e){}};
 const used=new Set(G.used||[]);
 const inProgress=()=>G.round>0||G.teams.some(t=>t.score>0);
@@ -261,7 +264,7 @@ document.addEventListener('pointerdown',audio,{passive:true});
 function homeRender(){
   $('teams').innerHTML=G.teams.map((t,i)=>`<div class="trow"><button class="av" data-av="${i}" aria-label="Выбрать аватар">${esc(t.av)}</button><input data-t="${i}" value="${esc(t.name)}" maxlength="18" aria-label="Название команды ${i+1}">${G.teams.length>2?`<button class="del" data-del="${i}" aria-label="Удалить команду">×</button>`:''}</div>`).join('');
   $('add').classList.toggle('hidden',G.teams.length>=6);
-  $('target').value=String(G.target);$('dur').value=String(G.dur);
+  segSet('target',G.target);segSet('dur',G.dur);
   $('mShow').checked=G.modes.show;$('mDraw').checked=G.modes.draw;
   const p=inProgress();
   $('go').textContent=p?'Продолжить игру':'Начать игру';
@@ -278,8 +281,8 @@ $('add').addEventListener('click',()=>{
   G.teams.push({name:'Команда '+(G.teams.length+1),av:free,score:0});save();homeRender();
   const ins=$('teams').querySelectorAll('input');ins[ins.length-1].focus();
 });
-$('target').addEventListener('change',e=>{G.target=+e.target.value;save()});
-$('dur').addEventListener('change',e=>{G.dur=+e.target.value;save()});
+function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>{b.setAttribute('role','radio');b.setAttribute('aria-checked',String(+b.dataset.v===v))})}
+['target','dur'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G[id]=+b.dataset.v;segSet(id,G[id]);save()}));
 $('mShow').addEventListener('change',e=>{G.modes.show=e.target.checked;save()});
 $('mDraw').addEventListener('change',e=>{G.modes.draw=e.target.checked;save()});
 $('go').addEventListener('click',()=>{G.teams.forEach((t,i)=>{t.name=t.name.trim()||'Команда '+(i+1)});save();turnRender();show('turn')});
