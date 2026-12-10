@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Элиас</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly party game, clean white like a phone game app
+   IDEA: one word card at a time, big and centred, two thumb buttons
+   PICTURE: the word itself, huge, with the explain-method chip above
+   COLOUR and TYPE: white ground, ink #23262f, blue #0a84ff accent, green check, grey skip; Nunito
+   LAYOUT: full-height screens; top bar, centre word, bottom buttons */
+:root{color-scheme:light;--bg:#fff;--ink:#23262f;--mute:#8a94a6;--soft:#f1f2f6;--line:#e6e8ee;--acc:#0a84ff;--ok:#2fbf71;--skip:#9bb3b5;--red:#e5432f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.screen{display:none;min-height:100dvh;max-width:560px;margin:0 auto;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+.screen.on{display:flex}
+.hidden{display:none!important}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;border-radius:20px;font-size:20px;font-weight:800;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px)}
+.b-acc{background:var(--acc);color:#fff;box-shadow:0 0 0 5px #cfe5ff}
+.b-ok{background:var(--ok);color:#fff;box-shadow:0 0 0 5px #d3f2e2}
+.b-grey{background:var(--skip);color:#fff;box-shadow:0 0 0 5px #e4eced}
+.b-soft{background:var(--soft);color:var(--ink);min-height:52px;font-size:17px}
+h1,h2,h3{margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ HOME / SETUP ============ -->
+<style>
+.home h1{font-size:44px;font-weight:900;letter-spacing:-.01em}
+.home .sub{color:var(--mute);margin:4px 0 22px}
+.sec{font-size:15px;font-weight:800;color:var(--mute);margin:0 0 10px}
+.trow{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.av{flex:none;width:54px;height:54px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:30px;line-height:1;position:relative}
+.av::after{content:"";position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M15 5l4 4L9 19H5v-4z'/%3E%3C/svg%3E") center/12px no-repeat;border:2px solid #fff}
+.trow input{flex:1;font-size:18px;font-weight:700;min-height:54px;padding:0 14px;border-radius:16px;border:2px solid var(--line);background:#fff}
+.trow input:focus{outline:none;border-color:var(--acc)}
+.del{flex:none;width:44px;height:44px;border-radius:12px;background:var(--soft);font-size:24px;color:var(--mute)}
+.add{width:100%;min-height:50px;border-radius:16px;border:2px dashed var(--line);color:var(--acc);font-weight:800;margin-bottom:22px}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px}
+.set label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:800;color:var(--mute)}
+.set select{min-height:50px;border-radius:14px;border:2px solid var(--line);background:#fff;padding:0 10px;font-size:17px;font-weight:700;color:var(--ink)}
+.legend{display:grid;gap:8px;margin-bottom:24px}
+.legend div,.legend label{display:flex;align-items:center;gap:12px;font-weight:800;min-height:52px;cursor:pointer}
+.legend div{cursor:default}
+.lt{flex:1;line-height:1.2}.lt small{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.on-ok{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin-right:11px}
+.on-ok svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.tg{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tg:checked{background:var(--ok)}.tg:checked::after{transform:translateX(20px)}
+.mi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.mi svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.m-say{background:#e3efff;color:var(--acc)}.m-show{background:#fff0c9;color:#b57400}.m-draw{background:#ffe2dc;color:var(--red)}
+.foot{margin-top:auto;display:grid;gap:14px;padding-top:8px}
+</style>
+<section class="screen home" id="home">
+  <h1>Элиас</h1>
+  <p class="sub">Объясняйте слова словами, жестами или рисунком</p>
+  <p class="sec">Команды</p>
+  <div id="teams"></div>
+  <button class="add" id="add">+ Добавить команду</button>
+  <div class="set">
+    <label>Играем до<select id="target"><option value="20">20 очков</option><option value="30">30 очков</option><option value="50">50 очков</option><option value="0">без лимита</option></select></label>
+    <label>Время раунда<select id="dur"><option value="30">30 секунд</option><option value="60">60 секунд</option><option value="90">90 секунд</option></select></label>
+  </div>
+  <p class="sec">Способы объяснения</p>
+  <div class="legend">
+    <div><i class="mi m-say" data-i="say"></i><span class="lt">Словами<small>Всегда включено, без однокоренных</small></span><span class="on-ok" aria-label="Всегда включено"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>
+    <label><i class="mi m-show" data-i="show"></i><span class="lt">Жестами<small>Молча, только движения</small></span><input type="checkbox" class="tg" id="mShow"></label>
+    <label><i class="mi m-draw" data-i="draw"></i><span class="lt">Рисунком<small>Без букв и цифр</small></span><input type="checkbox" class="tg" id="mDraw"></label>
+  </div>
+  <div class="foot">
+    <button class="btn b-acc" id="go">Начать игру</button>
+    <button class="btn b-soft hidden" id="newgame">Новая игра (сбросить счёт)</button>
+  </div>
+</section>
+
+<!-- ============ TURN (between rounds) ============ -->
+<style>
+.turn .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.link{color:var(--acc);font-weight:800;min-height:44px;padding:0 4px}
+.who{text-align:center;margin:8px 0 26px}
+.who .big{width:120px;height:120px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:66px;margin:0 auto 14px}
+.who p{margin:0;color:var(--mute);font-weight:700}
+.who h2{font-size:34px;font-weight:900;margin-top:2px}
+.board{display:grid;gap:8px}
+.tm{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:var(--soft);border:2px solid transparent}
+.tm.cur{background:#fff;border-color:var(--acc)}
+.tm .e{flex:none!important;font-size:28px;line-height:1}
+.tm span{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm b{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+.goal{text-align:center;color:var(--mute);font-size:15px;margin:12px 0 0}
+</style>
+<section class="screen turn" id="turn">
+  <div class="top"><button class="link" id="toHome">‹ Меню</button><span class="sec" id="roundNo" style="margin:0"></span></div>
+  <div class="who"><div class="big" id="turnAv"></div><p>Ходит команда</p><h2 id="turnName"></h2></div>
+  <div class="board" id="board"></div>
+  <p class="goal" id="goal"></p>
+  <div class="foot"><button class="btn b-acc" id="startRound">Начать раунд</button></div>
+</section>
+
+<!-- ============ PLAY ============ -->
+<style>
+.play{transition:filter .3s}
+.play.blur{filter:blur(14px)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.pause{width:54px;height:54px;display:flex;align-items:center;justify-content:flex-start;gap:9px;padding-left:4px}
+.pause i{width:12px;height:36px;border-radius:6px;background:var(--skip)}
+.timer{position:relative;width:78px;height:78px}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
+.timer.low b{color:var(--red)}
+.pts{justify-self:end;text-align:right;line-height:1}
+.pts b{font-size:52px;font-weight:900;color:var(--acc)}
+.pts small{display:block;font-size:13px;color:var(--mute);font-weight:700;margin-top:2px}
+.team{text-align:center;color:var(--mute);font-weight:800;margin:8px 0 14px}
+.how{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--soft);border-radius:22px;padding:14px 16px;font-size:19px;font-weight:800}
+.how .mi{width:44px;height:44px}
+.stage{flex:1;display:grid;place-items:center;text-align:center;padding:20px 0}
+.word{font-size:clamp(40px,13vw,72px);font-weight:900;line-height:1.05;overflow-wrap:anywhere;text-wrap:balance}
+.cat{color:var(--mute);font-weight:700;margin-top:12px}
+.stage>div.in{animation:pop .28s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:6px 5px 4px}
+.acts .btn{min-height:76px;border-radius:22px}
+.acts svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<section class="screen play" id="play">
+  <div class="bar">
+    <button class="pause" id="pauseBtn" aria-label="Пауза"><i></i><i></i></button>
+    <div class="timer" id="timer"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="33" stroke="var(--soft)" stroke-width="6" fill="none"/><circle id="arc" cx="39" cy="39" r="33" stroke="var(--red)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="0"/></svg><b id="time">60</b></div>
+    <div class="pts"><b id="pts">0</b><small>угадано</small></div>
+  </div>
+  <p class="team" id="playTeam"></p>
+  <div class="how" id="how"></div>
+  <div class="stage"><div id="cardBox"><div class="word" id="word"></div><div class="cat" id="cat"></div></div></div>
+  <div class="acts">
+    <button class="btn b-grey" id="skip">Пропустить</button>
+    <button class="btn b-ok" id="ok" aria-label="Угадано"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+  </div>
+</section>
+
+<!-- ============ REVIEW ============ -->
+<style>
+.rev h2{font-size:30px;font-weight:900;text-align:center}
+.rev .meta{text-align:center;color:var(--mute);font-weight:700;margin:4px 0 4px}
+.rev .tot{text-align:center;font-size:48px;font-weight:900;color:var(--ok);margin:0 0 6px}
+.hint{text-align:center;color:var(--mute);font-size:14px;margin:0 0 12px}
+.list{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid var(--line)}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;min-height:60px}
+.list .mi{width:36px;height:36px;border-radius:10px}
+.list .mi svg{width:20px;height:20px}
+.list .w{flex:1;font-size:20px;font-weight:800;line-height:1.2}
+.list .w small{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.list li:not(.got) .w{color:var(--mute)}
+.cb{flex:none;width:34px;height:34px;border-radius:10px;border:2.5px solid var(--line);display:grid;place-items:center;background:#fff}
+.got .cb{background:var(--ok);border-color:var(--ok)}
+.cb svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.got .cb svg{opacity:1}
+.empty{color:var(--mute);text-align:center;padding:24px 0}
+.rev .foot{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 30%);padding-top:22px;padding-bottom:4px}
+</style>
+<section class="screen rev" id="review">
+  <h2 id="revHead">Время вышло!</h2>
+  <p class="meta" id="revTeam"></p>
+  <p class="tot" id="revTot">+0</p>
+  <p class="hint">Проверьте отметки. Нажмите на слово, чтобы исправить</p>
+  <ul class="list" id="revList"></ul>
+  <div class="foot"><button class="btn b-acc" id="commit">Засчитать</button></div>
+</section>
+
+<!-- ============ WIN ============ -->
+<section class="screen turn" id="win">
+  <div class="who" style="margin-top:30px"><div class="big" id="winAv"></div><p id="winSub">Победа!</p><h2 id="winName"></h2></div>
+  <div class="board" id="winBoard"></div>
+  <div class="foot"><button class="btn b-acc" id="again">Новая игра</button><button class="btn b-soft" id="winMenu">В меню</button></div>
+</section>
+
+<!-- ============ POPUPS ============ -->
+<style>
+.pop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(35,38,47,.28);padding:24px}
+.pop.hidden{display:none}
+.box{background:#fff;border-radius:28px;padding:28px 24px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.25);width:min(340px,100%);animation:pop .25s ease-out}
+.box p{margin:0;color:var(--mute);font-weight:700}
+.box h3{font-size:24px;font-weight:900;margin:4px 0 8px}
+.num{display:block;font-size:120px;line-height:1;font-weight:900;color:var(--acc);font-variant-numeric:tabular-nums}
+.num.go{animation:pulse .9s ease-out}
+@keyframes pulse{from{transform:scale(1.4);opacity:.25}to{transform:none;opacity:1}}
+.box .btn{margin-top:14px}
+.emo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.emo button{aspect-ratio:1;border-radius:14px;font-size:28px;line-height:1;background:var(--soft)}
+.emo button.sel{background:#cfe5ff;box-shadow:inset 0 0 0 2px var(--acc)}
+.emo button:disabled{opacity:.25}
+</style>
+<div class="pop hidden" id="countPop" aria-live="assertive"><div class="box"><p>Приготовиться</p><h3 id="countTeam"></h3><b class="num" id="countN">5</b></div></div>
+<div class="pop hidden" id="pausePop" role="dialog" aria-label="Пауза"><div class="box"><h3>Пауза</h3><p>Время остановлено</p><button class="btn b-acc" id="resume">Продолжить</button><button class="btn b-soft" id="quit">Выйти в меню</button></div></div>
+<div class="pop hidden" id="emoPop" role="dialog" aria-label="Аватар"><div class="box"><h3>Аватар команды</h3><div class="emo" id="emo"></div><button class="btn b-acc" id="emoApply">Применить</button><button class="btn b-soft" id="emoClose">Отмена</button></div></div>
+
+<script>
+{
+const ICONS={
+ say:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
+ show:'<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10.5V4a1.5 1.5 0 0 1 3 0v6.5"/><path d="M14 10.5V5.5a1.5 1.5 0 0 1 3 0V13"/><path d="M8 13l-1.6-1.8a1.5 1.5 0 0 0-2.2 2l3 4.3A6 6 0 0 0 12 20h1a5 5 0 0 0 5-5v-3"/></svg>',
+ draw:'<svg viewBox="0 0 24 24"><path d="M15 4.5l4.5 4.5L9 19.5H4.5V15z"/><path d="M13 6.5l4.5 4.5"/></svg>'
+};
+const HOW={say:'Объясните словами',show:'Покажите жестами',draw:'Нарисуйте'};
+const SHORT={say:'словами',show:'жестами',draw:'рисунком'};
+const CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const EMOJI=['🦊','🐼','🐸','🦁','🐙','🦄','🐯','🐨','🐵','🐧','🦉','🐳','🐝','🦖','🐢','🦩','🍕','🍉','🌮','🍩','🚀','⚡','🔥','🌈','⭐','🎸','🎩','👑','🤖','👽','👻','🎯','🏆','🍀','🌵','🧊'];
+const T={
+ 'Животные':['жираф','пингвин','осьминог','кенгуру','ёж','крокодил','слон','белка','сова','змея','черепаха','обезьяна','медуза','павлин','верблюд','лиса','дельфин','краб','улитка','летучая мышь'],
+ 'Еда':['пицца','арбуз','мороженое','борщ','блины','суши','попкорн','банан','торт','яичница','шашлык','лимон','пельмени','спагетти','бутерброд','кукуруза','шоколад','ананас','сыр','огурец'],
+ 'Профессии':['пожарный','повар','космонавт','врач','фокусник','водитель','парикмахер','учитель','фотограф','пилот','дирижёр','строитель','почтальон','рыбак','балерина','садовник','художник','стоматолог','официант','детектив'],
+ 'Предметы':['зонт','часы','ножницы','очки','лестница','чемодан','пылесос','зеркало','ключ','подушка','фонарик','утюг','телефон','свеча','молоток','расчёска','бинокль','кошелёк','будильник','лампочка'],
+ 'Места':['пляж','больница','кинотеатр','зоопарк','библиотека','аэропорт','пустыня','цирк','музей','школа','рынок','кухня','остров','замок','стадион','вокзал','пещера','баня','лифт','парк аттракционов'],
+ 'Спорт':['футбол','бокс','плавание','теннис','йога','лыжи','баскетбол','шахматы','бег','серфинг','хоккей','гольф','прыжки с парашютом','боулинг','фигурное катание','велоспорт','скалолазание','штанга','карате','дартс'],
+ 'Транспорт':['самолёт','велосипед','подводная лодка','трамвай','вертолёт','ракета','такси','корабль','самокат','метро','поезд','воздушный шар','мотоцикл','лодка','автобус','эскалатор','скейтборд','грузовик','сани','канатная дорога'],
+ 'Природа':['радуга','вулкан','водопад','молния','снеговик','кактус','луна','гроза','облако','лес','волна','ромашка','гора','солнце','листопад','айсберг','землетрясение','звезда','роса','туман'],
+ 'Действия':['чихать','танцевать','копать','ловить рыбу','фотографировать','плакать','зевать','храпеть','жонглировать','шептать','спорить','обниматься','загорать','чистить зубы','кататься на коньках','рисовать','стирать','взвешиваться','прятаться','аплодировать'],
+ 'Эмоции':['удивление','страх','радость','скука','злость','смущение','гордость','ревность','восторг','усталость','обида','любопытство','лень','волнение','счастье','грусть','испуг','надежда','зависть','нетерпение'],
+ 'Одежда':['шапка','галстук','перчатки','купальник','пижама','сапоги','шарф','плащ','корона','юбка','тапочки','рюкзак','фартук','шлем','пальто','носки','каска','бабочка','кеды','халат'],
+ 'Музыка и праздники':['гитара','барабан','скрипка','Новый год','день рождения','свадьба','караоке','салют','пианино','труба','ёлка','подарок','микрофон','маскарад','Дед Мороз','воздушные шарики','бубен','концерт','фейерверк','арфа']
+};
+const cats=Object.keys(T),M=['say','show','draw'];
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ICONS[e.dataset.i]);
+
+/* ---------- state ---------- */
+let G={teams:[{name:'Команда 1',av:'🦊',score:0},{name:'Команда 2',av:'🐼',score:0}],cur:0,target:30,dur:60,round:0,used:[],modes:{show:true,draw:true}};
+try{const s=JSON.parse(localStorage.getItem('elias2')||'null');if(s&&s.teams&&s.teams.length)G=Object.assign(G,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('elias2',JSON.stringify(G))}catch(e){}};
+const used=new Set(G.used||[]);
+const inProgress=()=>G.round>0||G.teams.some(t=>t.score>0);
+let words=[],now=null,state='idle',timer=null,end=0,remain=0,lastBeep=0;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)}
+
+/* ---------- sound ---------- */
+let ac=null;
+function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function tone(f,dur,vol){try{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.setValueAtTime(vol,t+dur-.05);g.gain.linearRampToValueAtTime(0,t+dur);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const beepShort=()=>{tone(880,.12,.15);vib(60)};
+const beepLong=()=>{tone(587,1.3,.18);vib(600)};
+document.addEventListener('pointerdown',audio,{passive:true});
+
+/* ---------- home ---------- */
+function homeRender(){
+  $('teams').innerHTML=G.teams.map((t,i)=>`<div class="trow"><button class="av" data-av="${i}" aria-label="Выбрать аватар">${esc(t.av)}</button><input data-t="${i}" value="${esc(t.name)}" maxlength="18" aria-label="Название команды ${i+1}">${G.teams.length>2?`<button class="del" data-del="${i}" aria-label="Удалить команду">×</button>`:''}</div>`).join('');
+  $('add').classList.toggle('hidden',G.teams.length>=6);
+  $('target').value=String(G.target);$('dur').value=String(G.dur);
+  $('mShow').checked=G.modes.show;$('mDraw').checked=G.modes.draw;
+  const p=inProgress();
+  $('go').textContent=p?'Продолжить игру':'Начать игру';
+  $('newgame').classList.toggle('hidden',!p);
+}
+$('teams').addEventListener('input',e=>{const i=e.target.dataset.t;if(i!=null){G.teams[+i].name=e.target.value;save()}});
+$('teams').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]'),a=e.target.closest('[data-av]');
+  if(d){G.teams.splice(+d.dataset.del,1);if(G.cur>=G.teams.length)G.cur=0;save();homeRender()}
+  if(a)openEmoji(+a.dataset.av);
+});
+$('add').addEventListener('click',()=>{
+  const free=EMOJI.find(x=>!G.teams.some(t=>t.av===x));
+  G.teams.push({name:'Команда '+(G.teams.length+1),av:free,score:0});save();homeRender();
+  const ins=$('teams').querySelectorAll('input');ins[ins.length-1].focus();
+});
+$('target').addEventListener('change',e=>{G.target=+e.target.value;save()});
+$('dur').addEventListener('change',e=>{G.dur=+e.target.value;save()});
+$('mShow').addEventListener('change',e=>{G.modes.show=e.target.checked;save()});
+$('mDraw').addEventListener('change',e=>{G.modes.draw=e.target.checked;save()});
+$('go').addEventListener('click',()=>{G.teams.forEach((t,i)=>{t.name=t.name.trim()||'Команда '+(i+1)});save();turnRender();show('turn')});
+let sure=0;
+$('newgame').addEventListener('click',()=>{
+  if(!sure){sure=1;$('newgame').textContent='Нажмите ещё раз, чтобы сбросить';setTimeout(()=>{sure=0;homeRender()},3000);return}
+  sure=0;resetScores();homeRender();
+});
+function resetScores(){G.teams.forEach(t=>t.score=0);G.cur=0;G.round=0;save()}
+
+/* ---------- emoji picker ---------- */
+let emoFor=0,emoSel='';
+function emoRender(){
+  const mine=G.teams[emoFor].av;
+  $('emo').innerHTML=EMOJI.map(x=>{const taken=x!==mine&&G.teams.some(t=>t.av===x);return `<button data-e="${x}" class="${x===emoSel?'sel':''}" ${taken?'disabled':''} aria-pressed="${x===emoSel}">${x}</button>`}).join('');
+}
+function openEmoji(i){emoFor=i;emoSel=G.teams[i].av;emoRender();$('emoPop').classList.remove('hidden')}
+const emoHide=()=>$('emoPop').classList.add('hidden');
+$('emo').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b||b.disabled)return;emoSel=b.dataset.e;emoRender()});
+$('emoApply').addEventListener('click',()=>{G.teams[emoFor].av=emoSel;save();homeRender();emoHide()});
+$('emoClose').addEventListener('click',emoHide);
+$('emoPop').addEventListener('click',e=>{if(e.target===$('emoPop'))emoHide()});
+
+/* ---------- turn ---------- */
+function boardHTML(list,hi){return list.map(t=>`<div class="tm ${t===hi?'cur':''}"><span class="e">${esc(t.av)}</span><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}
+function turnRender(){
+  const t=G.teams[G.cur];
+  $('turnAv').textContent=t.av;$('turnName').textContent=t.name;
+  $('board').innerHTML=boardHTML(G.teams,t);
+  $('roundNo').textContent='Раунд '+(G.round+1);
+  $('goal').textContent=G.target?'Играем до '+G.target+' очков':'Без лимита очков';
+}
+$('toHome').addEventListener('click',()=>{homeRender();show('home')});
+$('startRound').addEventListener('click',startRound);
+
+/* ---------- words ---------- */
+function nextWord(){
+  const cat=cats[rnd(cats.length)];
+  let pool=T[cat].filter(w=>!used.has(w));
+  if(!pool.length){T[cat].forEach(w=>used.delete(w));pool=T[cat].slice()}
+  const w=pool[rnd(pool.length)];used.add(w);G.used=[...used];
+  const ms=M.filter(m=>m==='say'||G.modes[m]);
+  now={word:w,cat,m:ms[rnd(ms.length)],got:false};
+  $('how').innerHTML=`<i class="mi m-${now.m}">${ICONS[now.m]}</i>${HOW[now.m]}`;
+  $('word').textContent=w;$('cat').textContent=cat;
+  const b=$('cardBox');b.classList.remove('in');void b.offsetWidth;b.classList.add('in');
+}
+function answer(got){
+  if(state!=='run'||!now)return;
+  now.got=got;words.push(now);now=null;
+  $('pts').textContent=words.filter(x=>x.got).length;
+  vib(got?25:10);nextWord();
+}
+$('ok').addEventListener('click',()=>answer(true));
+$('skip').addEventListener('click',()=>answer(false));
+
+/* ---------- round flow ---------- */
+const C=207.3;
+function drawTime(sec){
+  $('time').textContent=sec;
+  $('arc').setAttribute('stroke-dashoffset',(C*(1-sec/G.dur)).toFixed(1));
+  $('timer').classList.toggle('low',sec<=5&&state==='run');
+}
+function startRound(){
+  words=[];state='count';
+  const t=G.teams[G.cur];
+  $('playTeam').textContent=t.av+' '+t.name;$('pts').textContent='0';
+  drawTime(G.dur);nextWord();show('play');
+  $('play').classList.add('blur');
+  $('countTeam').textContent=t.av+' '+t.name;
+  let c=5;const n=$('countN');
+  const draw=()=>{n.textContent=c;n.classList.remove('go');void n.offsetWidth;n.classList.add('go')};
+  draw();$('countPop').classList.remove('hidden');
+  clearInterval(timer);
+  timer=setInterval(()=>{c--;if(c>0){draw();return}clearInterval(timer);$('countPop').classList.add('hidden');$('play').classList.remove('blur');go(G.dur*1000)},1000);
+}
+function go(ms){
+  state='run';end=Date.now()+ms;lastBeep=0;clearInterval(timer);
+  timer=setInterval(loop,100);loop();
+}
+function loop(){
+  const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+  drawTime(left);
+  if(left<=5&&left>0&&left!==lastBeep){lastBeep=left;beepShort()}
+  if(left<=0)timeUp();
+}
+function timeUp(){
+  clearInterval(timer);state='review';beepLong();
+  if(now){words.push(now);now=null}
+  reviewRender();show('review');
+}
+function pause(){
+  if(state!=='run')return;
+  clearInterval(timer);remain=end-Date.now();state='paused';
+  $('play').classList.add('blur');$('pausePop').classList.remove('hidden');$('resume').focus();
+}
+$('pauseBtn').addEventListener('click',pause);
+$('resume').addEventListener('click',()=>{$('pausePop').classList.add('hidden');$('play').classList.remove('blur');go(remain)});
+$('quit').addEventListener('click',()=>{clearInterval(timer);state='idle';now=null;words=[];$('pausePop').classList.add('hidden');$('play').classList.remove('blur');save();homeRender();show('home')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* ---------- review ---------- */
+function reviewRender(){
+  const t=G.teams[G.cur],n=words.filter(x=>x.got).length;
+  $('revTeam').textContent=t.av+' '+t.name;
+  $('revTot').textContent='+'+n;
+  $('revList').innerHTML=words.length?words.map((x,i)=>`<li data-k="${i}" class="${x.got?'got':''}" role="checkbox" aria-checked="${x.got}" tabindex="0"><i class="mi m-${x.m}">${ICONS[x.m]}</i><span class="w">${esc(x.word)}<small>${esc(x.cat)} · ${SHORT[x.m]}</small></span><span class="cb">${CHECK}</span></li>`).join(''):'<li class="empty">Слов не было</li>';
+}
+function flip(li){if(!li||li.dataset.k==null)return;const x=words[+li.dataset.k];x.got=!x.got;reviewRender()}
+$('revList').addEventListener('click',e=>flip(e.target.closest('li')));
+$('revList').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip(e.target.closest('li'))}});
+$('commit').addEventListener('click',()=>{
+  G.teams[G.cur].score+=words.filter(x=>x.got).length;words=[];state='idle';
+  G.round++;G.cur=(G.cur+1)%G.teams.length;save();
+  if(G.cur===0&&G.target>0&&G.teams.some(t=>t.score>=G.target)){winRender();show('win');return}
+  turnRender();show('turn');
+});
+
+/* ---------- win ---------- */
+function winRender(){
+  const r=G.teams.slice().sort((a,b)=>b.score-a.score),top=r.filter(t=>t.score===r[0].score);
+  $('winAv').textContent=top.length>1?'🤝':top[0].av;
+  $('winSub').textContent=top.length>1?'Ничья!':'Победила команда';
+  $('winName').textContent=top.map(t=>t.name).join(' и ');
+  $('winBoard').innerHTML=boardHTML(r,top[0]);
+}
+$('again').addEventListener('click',()=>{resetScores();turnRender();show('turn')});
+$('winMenu').addEventListener('click',()=>{resetScores();homeRender();show('home')});
+
+homeRender();show('home');
+}
+</script>
+</body>
+</html>
