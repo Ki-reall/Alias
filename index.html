@@ -259,7 +259,7 @@ h1,h2,h3{margin:0;line-height:1.1}
 .emo button.sel{background:#cfe5ff;box-shadow:inset 0 0 0 2px var(--acc)}
 .emo button:disabled{opacity:.25}
 </style>
-<div class="pop hidden" id="countPop" aria-live="assertive"><div class="box"><p>Приготовиться</p><h3 id="countTeam"></h3><b class="num" id="countN">5</b></div></div>
+<div class="pop hidden" id="countPop" aria-live="assertive"><div class="box"><p>Приготовиться</p><h3 id="countTeam"></h3><b class="num" id="countN">3</b></div></div>
 <div class="pop hidden" id="pausePop" role="dialog" aria-label="Пауза"><div class="box"><h3>Пауза</h3><p>Время остановлено</p><button class="btn b-acc" id="resume">Продолжить</button><button class="btn b-soft" id="quit">Выйти в меню</button></div></div>
 <div class="pop hidden" id="emoPop" role="dialog" aria-label="Аватар"><div class="box"><h3>Аватар команды</h3><div class="emo" id="emo"></div><button class="btn b-acc" id="emoApply">Применить</button><button class="btn b-soft" id="emoClose">Отмена</button></div></div>
 
@@ -363,6 +363,9 @@ function tone(f,dur,vol,type='square',at=0){try{if(!ac)return;const t=ac.current
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const beepShort=()=>{tone(880,.12,.15);vib(60)};
 const ding=()=>{tone(1047,.12,.18,'sine');tone(1568,.22,.16,'sine',.09)};
+// start countdown: soft low marimba-like knocks, then a rising chord on "go"
+const knock=()=>{tone(392,.16,.3,'triangle');tone(784,.09,.1,'sine');vib(20)};
+const goSound=()=>{[523,659,784].forEach((f,i)=>tone(f,.2+i*.06,.22,'triangle',i*.07));vib(80)};
 const beepLong=()=>{tone(587,1.3,.18);vib(600)};
 document.addEventListener('pointerdown',audio,{passive:true});
 
@@ -487,11 +490,11 @@ function startRound(){
   drawTime(G.dur);show('play');nextWord();
   $('play').classList.add('blur');
   $('countTeam').textContent=t.av+' '+t.name;
-  let c=5;const n=$('countN');
-  const draw=()=>{n.textContent=c;n.classList.remove('go');void n.offsetWidth;n.classList.add('go')};
+  audio();let c=3;const n=$('countN');
+  const draw=()=>{knock();n.textContent=c;n.classList.remove('go');void n.offsetWidth;n.classList.add('go')};
   draw();$('countPop').classList.remove('hidden');
   clearInterval(timer);
-  timer=setInterval(()=>{c--;if(c>0){draw();return}clearInterval(timer);$('countPop').classList.add('hidden');$('play').classList.remove('blur');go(G.dur*1000)},1000);
+  timer=setInterval(()=>{c--;if(c>0){draw();return}clearInterval(timer);$('countPop').classList.add('hidden');$('play').classList.remove('blur');goSound();go(G.dur*1000)},1000);
 }
 function go(ms){
   state='run';end=Date.now()+ms;lastBeep=0;clearInterval(timer);
