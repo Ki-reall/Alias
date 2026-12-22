@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="Элиас">
 <title>Элиас</title>
+<link rel="preload" as="image" href="icons/splash.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -38,6 +39,31 @@ h1,h2,h3{margin:0;line-height:1.1}
 </style>
 </head>
 <body>
+
+<!-- ============ SPLASH ============ -->
+<style>
+.splash{position:fixed;inset:0;z-index:50;background:#fff;overflow:hidden;--w:min(100vw,560px);transition:opacity .35s ease-out}
+.splash.bye{opacity:0;pointer-events:none}
+.splash img{position:absolute;left:50%;bottom:0;width:var(--w);height:min(100dvh - 76px,var(--w)*1.777);margin-left:calc(var(--w)/-2);object-fit:cover;object-position:top;-webkit-mask:linear-gradient(transparent,#000 9%);mask:linear-gradient(transparent,#000 9%)}
+.splash .ttl{position:absolute;z-index:1;left:0;right:0;top:0;height:calc(max(76px,100dvh - var(--w)*1.777) + min(100dvh - 76px,var(--w)*1.777)*.13);padding:max(12px,env(safe-area-inset-top)) 16px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;line-height:1;opacity:0}
+.splash .ttl b{font-size:clamp(50px,17vw,84px);font-weight:900;letter-spacing:-.02em}
+.splash .ttl span{font-size:clamp(23px,7vw,34px);font-weight:800;margin-top:6px;color:#3546b8}
+.splash.play .ttl{opacity:1;animation:ttl .9s cubic-bezier(.2,1.2,.4,1) backwards .15s}
+@keyframes ttl{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
+</style>
+<div class="splash" id="splash"><div class="ttl"><b>Элиас</b><span>для компании</span></div><img id="splashImg" src="icons/splash.webp" alt=""></div>
+<script>
+{
+  // 2.4 s in total, counted from the moment picture and font are ready (waits 2 s at most)
+  const sp=document.getElementById('splash'),img=document.getElementById('splashImg');
+  const ready=Promise.all([img.decode().catch(()=>{}),document.fonts?document.fonts.load('900 60px Nunito','Элиас').catch(()=>{}):0]);
+  Promise.race([ready,new Promise(r=>setTimeout(r,2000))]).then(()=>{
+    sp.classList.add('play');
+    setTimeout(()=>sp.classList.add('bye'),2050);
+    setTimeout(()=>sp.remove(),2400);
+  });
+}
+</script>
 
 <!-- ============ HOME / SETUP ============ -->
 <style>
